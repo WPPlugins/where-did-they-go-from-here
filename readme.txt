@@ -1,13 +1,13 @@
 === Where did they go from here ===
 Tags: followed posts, related posts, visitors, tracking, similar posts, amazon, followed posts
-Contributors: Ajay, webberzone, freemius
+Contributors: Ajay, webberzone
 Donate link: http://ajaydsouza.com/donate/
 Stable tag: trunk
-Requires at least: 4.0
-Tested up to: 4.6
+Requires at least: 4.1
+Tested up to: 4.8
 License: GPLv2 or later
 
-Show "Readers who viewed this page, also viewed" links on your page. Much like Amazon.com's product pages.
+Show "Readers who viewed this page, also viewed" a.k.a. followed posts on your page. Much like Amazon.com's product pages.
 
 == Description ==
 
@@ -21,20 +21,14 @@ __If you're looking for a plugin that displays posts related to the content, loo
 
 = Key features =
 * **Automatic**: The plugin will start displaying visited posts on your site and feed automatically after the content when you activate the plugin
-* **Shortcode**: Use `[wherego]` to display the followed posts. For a range of options check out the function `wherego_default_options`
+* **Shortcode**: Use `[wherego]` to display the followed posts
 * **Widget**: Find the __Followed posts__ widget to display the posts in your theme's sidebar
 * **Manual install**: Want more control over placement? Check the [FAQ](https://wordpress.org/extend/plugins/where-did-they-go-from-here/faq/) on which functions are available for manual install
 * **Exclusions**: Exclude select posts and pages from the list of posts. Exclude posts from select categories from the list of posts
-* **Custom post types**: The visited posts list lets you include posts, pages, attachments or any other custom post type!
+* **Supports all post types**: The visited posts list lets you include posts, pages, attachments or any other custom post type!
 * **Styles**: The output is wrapped in CSS classes which allows you to easily style the list. You can enter your custom CSS styles from within WordPress Admin area
-* **Fully customisable output**: Extendable via filters and actions. Style with CSS or use the inbuilt plugin API
-* **Thumbnail support**:
-	* Uses the default WordPress image options to fetch the correct sized image. Recommended thumbnail setting is the same as what you set for Thumbnail size or Medium size in your __Media settings__ page
-	* Support for WordPress featured image
-	* Auto-extract the first image in your post to be displayed as a thumbnail
-	* Manually enter the URL of the thumbnail via [WordPress meta fields](http://codex.wordpress.org/Custom_Fields)
-
-From v2.0.0, this plugin incorporates [Freemius Insights](https://freemius.com). If you opt-in, some data about your usage of will be sent to freemius.com and will be used by me to help improve the plugin. This is completely optional and if you choose not to opt-in, it will not affect your usage of the plugin.
+* **Customizable and extendable**: Extendable via filters and actions. Style with CSS or use the inbuilt plugin API
+* **Thumbnail support**: Display thumbnails as well as text. The plugin tries multiple methods to fetch a thumbnail or you can even specify a default one
 
 
 == Installation ==
@@ -42,7 +36,7 @@ From v2.0.0, this plugin incorporates [Freemius Insights](https://freemius.com).
 = WordPress install =
 1. Navigate to Plugins within your WordPress Admin Area
 
-2. Click "Add new" and in the search box enter "Where did they go from here" and select "Keyword" from the dropdown
+2. Click "Add new" and in the search box enter "Where did they go from here"
 
 3. Find the plugin in the list (usually the first result) and click "Install Now"
 
@@ -53,9 +47,7 @@ From v2.0.0, this plugin incorporates [Freemius Insights](https://freemius.com).
 
 3. Activate the Plugin in WP-Admin.
 
-4. Goto **Settings &raquo; Where did they go** to configure
-
-5. Optionally visit the **Custom Styles** tab to add any custom CSS styles. These are added to `wp_head` on the pages where the posts are displayed
+4. Goto **Settings &raquo; WZ Followed Posts** to configure
 
 
 == Screenshots ==
@@ -88,24 +80,41 @@ Check out the settings page for a wide array of settings that let you customise 
 
 * **wherego_excerpt**: Class of the `span` tag for excerpt (if included)
 
-You can add the CSS code in the **Custom Styles** section of the plugin settings page or in your theme's *style.css* file
+You can add the CSS code in the **Custom Styles** section of the plugin settings page or in your theme's *style.css* file. To find out the detailed list of available styles, check out the HTML output of the generated code.
 
 
 = Shortcode =
 
-Use `[wherego]` to display the followed posts. For a range of options check out the function `wherego_default_options`
+Use `[wherego]` to display the followed posts
 
 = Manual install =
 
 **echo_wherego()**
 
-Use `<?php if ( function_exists( 'echo_wherego' ) ) { echo_wherego(); } ?>` to display the followed posts.
+Use `<?php if ( function_exists( 'echo_wherego' ) ) {
+	echo_wherego(); } ?>` to display the followed posts.
 You can also use this function to display posts on any type of page generated by WordPress including homepage and archive pages.
 
 This function takes an array of options similar to the shortcode above.
 
 
 == Changelog ==
+
+= 2.1.0 =
+* Features:
+	* Updated admin page based on the Settings API
+	* `post_types` argument can now be passed in csv format
+
+* Modifications
+	* Removed Freemius
+
+* Fixed:
+	* Metabox did not save when editing attachments
+
+= 2.0.2 =
+* Modifications:
+	* Reformatted parts of Freemius as per WordPress coding standards. Changed logo used in Freemius for Opt-in
+	* Renamed .pot file to where-did-they-go-from-here.pot
 
 = 2.0.1 =
 * Fixed:
@@ -114,9 +123,9 @@ This function takes an array of options similar to the shortcode above.
 = 2.0.0 =
 * Features:
 	* Multisite activation and uninstall
-	* Shortcode: Use `[wherego]` to display the followed posts. For a range of options check out the function `wherego_default_options`
+	* Shortcode: Use `[wherego]` to display the followed posts
 	* Widget: Find it in your theme customizer or under Appearances &raquo; Widgets
-	* Integrated [Freemius Insights](https://freemius.com)
+	* Integrated Freemius Insights
 
 * Modifications:
 	* Enhancements to the metabox where the list of followed posts are cleaned for incorrect post IDs or published posts when saving the post
@@ -133,7 +142,7 @@ For previous changelog entries check out the changelog.txt file included with th
 
 == Upgrade Notice ==
 
-= 2.0.0 =
-* Major release; bug fixes, new features. Double check your settings page on upgrade. View Changelog for more details
+= 2.1.0 =
+* Major release; bug fixes, new Admin page. Double check your settings page on upgrade. View Changelog for more details
 
 

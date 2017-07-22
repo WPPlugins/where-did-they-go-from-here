@@ -12,14 +12,12 @@
  */
 function wherego_tracker_parser() {
 
-	global $wherego_settings;
-
 	// Check for the nonce and exit if failed.
 	if ( isset( $_POST['wherego_nonce'] ) && ! wp_verify_nonce( sanitize_key( $_POST['wherego_nonce'] ), 'wherego-tracker-nonce' ) ) {
 		wp_die( esc_html__( 'WHEREGO: Security check failed', 'where-did-they-go-from-here' ) );
 	}
 
-	$max_links = $wherego_settings['limit'] * 5;
+	$max_links = wherego_get_option( 'limit' ) * 5;
 
 	$siteurl = get_option( 'siteurl' );
 
@@ -29,11 +27,11 @@ function wherego_tracker_parser() {
 
 	$tempsitevar = $sitevar;
 
-	$siteurl = parse_url( $siteurl, PHP_URL_HOST );
+	$siteurl = wp_parse_url( $siteurl, PHP_URL_HOST );
 
-	$sitevar = str_replace( '/', '\/', $sitevar );	// Prepare it for preg_match.
+	$sitevar = str_replace( '/', '\/', $sitevar );  // Prepare it for preg_match.
 
-	$matchvar = preg_match( "/$siteurl/i", $sitevar );	// This checks that we are tracking our own site.
+	$matchvar = preg_match( "/$siteurl/i", $sitevar );  // This checks that we are tracking our own site.
 
 	if ( isset( $id ) && $id > 0 && $matchvar ) {
 
@@ -42,43 +40,35 @@ function wherego_tracker_parser() {
 
 		if ( '' !== $post_id_came_from && $id !== $post_id_came_from && '' !== $id ) {
 
-			$gotmeta = '';
-
 			$linkpostids = get_post_meta( $post_id_came_from, 'wheredidtheycomefrom', true );
 
-			if ( $linkpostids && '' !== $linkpostids ) {
-				$gotmeta = true;
-			} else {
-				$gotmeta = false;
-				$linkpostids = array();
-			}
-
-			if ( is_array( $linkpostids ) && ! in_array( $id, $linkpostids ) && $gotmeta ) {
+			if ( is_array( $linkpostids ) && ! in_array( $id, $linkpostids ) ) {
 				array_unshift( $linkpostids, $id );
-			} elseif ( is_array( $linkpostids ) && ! $gotmeta ) {
-				$linkpostids[0] = $id;
+			} elseif ( '' === $linkpostids ) {
+				$linkpostids = array( $id );
 			}
 
 			// Make sure we only keep max_links number of links.
 			if ( count( $linkpostids ) > $max_links ) {
 				$linkpostids = array_slice( $linkpostids, 0, $max_links );
 			}
-			if ( $gotmeta && ! empty( $linkpostids ) ) {
+
+			if ( ! empty( $linkpostids ) ) {
 				$metastatus = update_post_meta( $post_id_came_from, 'wheredidtheycomefrom', $linkpostids );
-			} else {
-				$metastatus = add_post_meta( $post_id_came_from, 'wheredidtheycomefrom', $linkpostids );
 			}
 		}
 	}
 
-	if ( isset( $metastatus ) && false !== $metastatus ) {
+	if ( isset( $metastatus ) ) {
 		if ( true === $metastatus ) {
-			$str = __( 'Updated', 'where-did-they-go-from-here' );
+			$str = __( 'Updated - ', 'where-did-they-go-from-here' ) . $post_id_came_from;
+		} elseif ( false === $metastatus ) {
+			$str = __( 'No change - ', 'where-did-they-go-from-here' ) . $post_id_came_from;
 		} else {
-			$str = __( 'Meta ID: ', 'where-did-they-go-from-here' ) . $metastatus;
+			$str = __( 'Meta ID:', 'where-did-they-go-from-here' ) . $metastatus . ' - ' . $post_id_came_from;
 		}
 	} else {
-		$str = __( 'No change', 'where-did-they-go-from-here' );
+		$str = __( 'Error', 'where-did-they-go-from-here' ) . $post_id_came_from;
 	}
 
 	echo esc_html( $str );
@@ -90,7 +80,7 @@ add_action( 'wp_ajax_wherego_tracker', 'wherego_tracker_parser' );
 
 
 /**
- * Enqueues the scripts needed by WDTGFH.
+ * Enqueues the scripts.
  *
  * @since 1.7
  * @return void
@@ -102,7 +92,8 @@ function wherego_enqueue_scripts() {
 
 		wp_enqueue_script( 'wherego_tracker', plugins_url( 'includes/js/wherego_tracker.js', WHEREGO_PLUGIN_FILE ), array( 'jquery' ) );
 
-		wp_localize_script( 'wherego_tracker', 'ajax_wherego_tracker', array(
+		wp_localize_script(
+			'wherego_tracker', 'ajax_wherego_tracker', array(
 				'ajax_url' => admin_url( 'admin-ajax.php' ),
 				'wherego_nonce' => wp_create_nonce( 'wherego-tracker-nonce' ),
 				'wherego_id' => $post->ID,
