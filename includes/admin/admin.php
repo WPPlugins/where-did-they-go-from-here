@@ -27,7 +27,7 @@ if ( ! defined( 'WPINC' ) ) {
 function wherego_add_admin_pages_links() {
 	global $wherego_settings_page;
 
-	$wherego_settings_page = add_options_page( esc_html__( 'Where did they go from here?', 'where-did-they-go-from-here' ), esc_html__( 'WZ Followed Posts', 'where-did-they-go-from-here' ), 'manage_options', 'wherego_options_page', 'wherego_options_page' );
+	$wherego_settings_page = add_options_page( esc_html__( 'WebberZone Followed Posts', 'where-did-they-go-from-here' ), esc_html__( 'Followed Posts', 'where-did-they-go-from-here' ), 'manage_options', 'wherego_options_page', 'wherego_options_page' );
 
 	// Load the settings contextual help.
 	add_action( "load-$wherego_settings_page", 'wherego_settings_help' );
@@ -50,7 +50,7 @@ function wherego_adminhead() {
 	wp_enqueue_script( 'jquery' );
 	wp_enqueue_script( 'jquery-ui-autocomplete' );
 	wp_enqueue_script( 'jquery-ui-tabs' );
-?>
+	?>
 	<script type="text/javascript">
 	//<![CDATA[
 		// Function to add auto suggest.
@@ -98,7 +98,7 @@ function wherego_adminhead() {
 							$.ajax({
 								type: 'POST',
 								dataType: 'json',
-								url: '<?php echo admin_url( 'admin-ajax.php' ); ?>',
+								url: '<?php echo admin_url( 'admin-ajax.php' ); // WPCS: XSS ok. ?>',
 								data: {
 									action: 'wherego_tag_search',
 									tax: taxonomy,
@@ -183,7 +183,7 @@ function wherego_adminhead() {
 
 	//]]>
 	</script>
-<?php
+	<?php
 }
 
 
@@ -198,8 +198,9 @@ function wherego_plugin_actions_links( $links ) {
 
 	return array_merge(
 		array(
-			'settings' => '<a href="' . admin_url( 'options-general.php?page=wherego_options' ) . '">' . esc_html__( 'Settings', 'where-did-they-go-from-here' ) . '</a>',
-		), $links
+			'settings' => '<a href="' . admin_url( 'options-general.php?page=wherego_options_page' ) . '">' . esc_html__( 'Settings', 'where-did-they-go-from-here' ) . '</a>',
+		),
+		$links
 	);
 
 }
@@ -219,9 +220,9 @@ function wherego_plugin_row_meta( $links, $file ) {
 	if ( plugin_basename( WHEREGO_PLUGIN_FILE ) === $file ) {
 
 		$new_links = array(
-			'support'    => '<a href = "http://wordpress.org/support/plugin/where-did-they-go-from-here">' . esc_html__( 'Support', 'where-did-they-go-from-here' ) . '</a>',
+			'support'    => '<a href = "https://wordpress.org/support/plugin/where-did-they-go-from-here">' . esc_html__( 'Support', 'where-did-they-go-from-here' ) . '</a>',
 			'donate'     => '<a href = "https://ajaydsouza.com/donate/">' . esc_html__( 'Donate', 'where-did-they-go-from-here' ) . '</a>',
-			'contribute' => '<a href = "https://github.com/ajaydsouza/where-did-they-go-from-here">' . esc_html__( 'Contribute', 'where-did-they-go-from-here' ) . '</a>',
+			'contribute' => '<a href = "https://github.com/WebberZone/where-did-they-go-from-here">' . esc_html__( 'Contribute', 'where-did-they-go-from-here' ) . '</a>',
 		);
 
 		$links = array_merge( $links, $new_links );

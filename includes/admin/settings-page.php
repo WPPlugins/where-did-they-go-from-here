@@ -3,7 +3,7 @@
  * Renders the settings page.
  * Portions of this code have been inspired by Easy Digital Downloads, WordPress Settings Sandbox, wordpress-settings-api-class, etc.
  *
- * @link https://ajaydsouza.com
+ * @link https://webberzone.com
  * @since 2.1.0
  *
  * @package WHEREGO
@@ -24,12 +24,12 @@ if ( ! defined( 'WPINC' ) ) {
  * @return void
  */
 function wherego_options_page() {
-	$active_tab = isset( $_GET['tab'] ) && array_key_exists( sanitize_key( wp_unslash( $_GET['tab'] ) ), wherego_get_settings_sections() ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // Input var okay.
+	$active_tab = isset( $_GET['tab'] ) && array_key_exists( sanitize_key( wp_unslash( $_GET['tab'] ) ), wherego_get_settings_sections() ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // WPCS: CSRF ok.
 
 	ob_start();
 	?>
 	<div class="wrap">
-		<h1><?php esc_html_e( 'Where did they go from here? Settings', 'where-did-they-go-from-here' ); ?></h1>
+		<h1><?php esc_html_e( 'WebberZone Followed Posts (formerly Where did they go from here) Settings', 'where-did-they-go-from-here' ); ?></h1>
 
 		<div id="poststuff">
 		<div id="post-body" class="metabox-holder columns-2">
@@ -97,7 +97,7 @@ function wherego_options_page() {
 		<div id="postbox-container-1" class="postbox-container">
 
 			<div id="side-sortables" class="meta-box-sortables ui-sortable">
-				<?php include_once( 'sidebar.php' ); ?>
+				<?php include_once 'sidebar.php'; ?>
 			</div><!-- /#side-sortables -->
 
 		</div><!-- /#postbox-container-1 -->
@@ -210,7 +210,7 @@ function wherego_text_callback( $args ) {
 		$attributes .= sprintf( ' %1$s="%2$s"', $attribute, esc_attr( $val ) );
 	}
 
-	$html = sprintf( '<input type="text" id="wherego_settings[%1$s]" name="wherego_settings[%1$s]" class="%2$s" value="%3$s" %4$s />', sanitize_key( $args['id'] ), $class . ' ' . $size . '-text', esc_attr( stripslashes( $value ) ), $attributes );
+	$html  = sprintf( '<input type="text" id="wherego_settings[%1$s]" name="wherego_settings[%1$s]" class="%2$s" value="%3$s" %4$s />', sanitize_key( $args['id'] ), $class . ' ' . $size . '-text', esc_attr( stripslashes( $value ) ), $attributes );
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
@@ -265,7 +265,7 @@ function wherego_textarea_callback( $args ) {
 		$value = isset( $args['options'] ) ? $args['options'] : '';
 	}
 
-	$html = sprintf( '<textarea class="large-text" cols="50" rows="5" id="wherego_settings[%1$s]" name="wherego_settings[%1$s]">%2$s</textarea>', sanitize_key( $args['id'] ), esc_textarea( stripslashes( $value ) ) );
+	$html  = sprintf( '<textarea class="large-text" cols="50" rows="5" id="wherego_settings[%1$s]" name="wherego_settings[%1$s]">%2$s</textarea>', sanitize_key( $args['id'] ), esc_textarea( stripslashes( $value ) ) );
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
@@ -288,7 +288,7 @@ function wherego_checkbox_callback( $args ) {
 
 	$checked = ! empty( $wherego_settings[ $args['id'] ] ) ? checked( 1, $wherego_settings[ $args['id'] ], false ) : '';
 
-	$html = sprintf( '<input type="checkbox" id="wherego_settings[%1$s]" name="wherego_settings[%2$s]" value="1" %3$s />', sanitize_key( $args['id'] ), sanitize_key( $args['id'] ), $checked );
+	$html  = sprintf( '<input type="checkbox" id="wherego_settings[%1$s]" name="wherego_settings[%2$s]" value="1" %3$s />', sanitize_key( $args['id'] ), sanitize_key( $args['id'] ), $checked );
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
@@ -391,7 +391,7 @@ function wherego_number_callback( $args ) {
 
 	$size = ( isset( $args['size'] ) && ! is_null( $args['size'] ) ) ? $args['size'] : 'regular';
 
-	$html = '<input type="number" step="' . esc_attr( $step ) . '" max="' . esc_attr( $max ) . '" min="' . esc_attr( $min ) . '" class="' . sanitize_html_class( $size ) . '-text" id="wherego_settings[' . sanitize_key( $args['id'] ) . ']" name="wherego_settings[' . sanitize_key( $args['id'] ) . ']" value="' . esc_attr( stripslashes( $value ) ) . '"/>';
+	$html  = '<input type="number" step="' . esc_attr( $step ) . '" max="' . esc_attr( $max ) . '" min="' . esc_attr( $min ) . '" class="' . sanitize_html_class( $size ) . '-text" id="wherego_settings[' . sanitize_key( $args['id'] ) . ']" name="wherego_settings[' . sanitize_key( $args['id'] ) . ']" value="' . esc_attr( stripslashes( $value ) ) . '"/>';
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
@@ -482,9 +482,9 @@ function wherego_posttypes_callback( $args ) {
 		parse_str( $options, $post_types );
 	}
 
-	$wp_post_types  = get_post_types(
+	$wp_post_types   = get_post_types(
 		array(
-			'public'    => true,
+			'public' => true,
 		)
 	);
 	$posts_types_inc = array_intersect( $wp_post_types, $post_types );
@@ -511,12 +511,12 @@ function wherego_posttypes_callback( $args ) {
  */
 function wherego_tags_search() {
 
-	if ( ! isset( $_REQUEST['tax'] ) ) {
+	if ( ! isset( $_REQUEST['tax'] ) ) { // WPCS: CSRF ok.
 		wp_die( 0 );
 	}
 
 	$taxonomy = sanitize_key( $_REQUEST['tax'] );
-	$tax = get_taxonomy( $taxonomy );
+	$tax      = get_taxonomy( $taxonomy );
 	if ( ! $tax ) {
 		wp_die( 0 );
 	}
@@ -525,7 +525,7 @@ function wherego_tags_search() {
 		wp_die( -1 );
 	}
 
-	$s = wp_unslash( $_REQUEST['q'] );
+	$s = wp_unslash( $_REQUEST['q'] ); // WPCS: CSRF ok.
 
 	$comma = _x( ',', 'tag delimiter' );
 	if ( ',' !== $comma ) {
@@ -549,9 +549,10 @@ function wherego_tags_search() {
 	}
 
 	$results = get_terms(
-		$taxonomy, array(
+		$taxonomy,
+		array(
 			'name__like' => $s,
-			'fields' => 'names',
+			'fields'     => 'names',
 			'hide_empty' => false,
 		)
 	);
