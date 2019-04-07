@@ -6,6 +6,10 @@
  * @subpackage  Admin
  */
 
+// If this file is called directly, abort.
+if ( ! defined( 'WPINC' ) ) {
+	die;
+}
 /**
  * Add extra columns in Åll posts / pages screen with post list.
  *
@@ -64,7 +68,7 @@ function wherego_value( $column_name, $post_id ) {
 			$output = __( 'None', 'where-did-they-go-from-here' );
 		}
 
-		echo $output; // WPCS: XSS ok.
+		echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 }
 add_action( 'manage_posts_custom_column', 'wherego_value', 10, 2 );

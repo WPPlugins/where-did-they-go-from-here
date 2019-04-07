@@ -24,12 +24,12 @@ if ( ! defined( 'WPINC' ) ) {
  * @return void
  */
 function wherego_options_page() {
-	$active_tab = isset( $_GET['tab'] ) && array_key_exists( sanitize_key( wp_unslash( $_GET['tab'] ) ), wherego_get_settings_sections() ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // WPCS: CSRF ok.
+	$active_tab = isset( $_GET['tab'] ) && array_key_exists( sanitize_key( wp_unslash( $_GET['tab'] ) ), wherego_get_settings_sections() ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 	ob_start();
 	?>
 	<div class="wrap">
-		<h1><?php esc_html_e( 'WebberZone Followed Posts (formerly Where did they go from here) Settings', 'where-did-they-go-from-here' ); ?></h1>
+		<h1><?php esc_html_e( 'WebberZone Followed Posts Settings', 'where-did-they-go-from-here' ); ?></h1>
 
 		<div id="poststuff">
 		<div id="post-body" class="metabox-holder columns-2">
@@ -108,7 +108,7 @@ function wherego_options_page() {
 	</div><!-- /.wrap -->
 
 	<?php
-	echo ob_get_clean(); // WPCS: XSS OK.
+	echo ob_get_clean(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 /**
@@ -174,7 +174,7 @@ function wherego_header_callback( $args ) {
 	 * @param string $html HTML string.
 	 * @param array Arguments array.
 	 */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -214,7 +214,7 @@ function wherego_text_callback( $args ) {
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -269,7 +269,7 @@ function wherego_textarea_callback( $args ) {
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -286,13 +286,17 @@ function wherego_checkbox_callback( $args ) {
 	// First, we read the options collection.
 	global $wherego_settings;
 
-	$checked = ! empty( $wherego_settings[ $args['id'] ] ) ? checked( 1, $wherego_settings[ $args['id'] ], false ) : '';
+	$default = isset( $args['options'] ) ? $args['options'] : '';
+	$set     = isset( $wherego_settings[ $args['id'] ] ) ? $wherego_settings[ $args['id'] ] : wherego_get_default_option( $args['id'] );
+	$checked = ! empty( $set ) ? checked( 1, (int) $set, false ) : '';
 
-	$html  = sprintf( '<input type="checkbox" id="wherego_settings[%1$s]" name="wherego_settings[%2$s]" value="1" %3$s />', sanitize_key( $args['id'] ), sanitize_key( $args['id'] ), $checked );
+	$html  = sprintf( '<input type="hidden" name="wherego_settings[%1$s]" value="-1" />', sanitize_key( $args['id'] ) );
+	$html .= sprintf( '<input type="checkbox" id="wherego_settings[%1$s]" name="wherego_settings[%1$s]" value="1" %2$s />', sanitize_key( $args['id'] ), $checked );
+	$html .= ( $set <> $default ) ? '<em style="color:orange"> ' . esc_html__( 'Modified from default setting', 'where-did-they-go-from-here' ) . '</em>' : ''; // phpcs:ignore WordPress.PHP.StrictComparisons.LooseComparison
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -328,7 +332,7 @@ function wherego_multicheck_callback( $args ) {
 	}
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -362,7 +366,42 @@ function wherego_radio_callback( $args ) {
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}
+
+
+/**
+ * Radio callback with description.
+ *
+ * Renders radio boxes with each item having it separate description.
+ *
+ * @since 2.6.0
+ *
+ * @param array $args Array of arguments.
+ * @return void
+ */
+function wherego_radiodesc_callback( $args ) {
+	global $wherego_settings;
+	$html = '';
+
+	foreach ( $args['options'] as $option ) {
+		$checked = false;
+
+		if ( isset( $wherego_settings[ $args['id'] ] ) && $wherego_settings[ $args['id'] ] === $option['id'] ) {
+			$checked = true;
+		} elseif ( isset( $args['default'] ) && $args['default'] === $option['id'] && ! isset( $wherego_settings[ $args['id'] ] ) ) {
+			$checked = true;
+		}
+
+		$html .= sprintf( '<input name="wherego_settings[%1$s]" id="wherego_settings[%1$s][%2$s]" type="radio" value="%2$s" %3$s /> ', sanitize_key( $args['id'] ), $option['id'], checked( true, $checked, false ) );
+		$html .= sprintf( '<label for="wherego_settings[%1$s][%2$s]">%3$s</label>', sanitize_key( $args['id'] ), $option['id'], $option['name'] );
+		$html .= ': <em>' . wp_kses_post( $option['description'] ) . '</em> <br />';
+	}
+
+	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
+
+	/** This filter has been defined in settings-page.php */
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -395,7 +434,7 @@ function wherego_number_callback( $args ) {
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -434,7 +473,7 @@ function wherego_select_callback( $args ) {
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -452,7 +491,7 @@ function wherego_descriptive_text_callback( $args ) {
 	$html = wp_kses_post( $args['desc'] );
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
@@ -476,7 +515,9 @@ function wherego_posttypes_callback( $args ) {
 	}
 
 	// If post_types is empty or contains a query string then use parse_str else consider it comma-separated.
-	if ( false === strpos( $options, '=' ) ) {
+	if ( is_array( $options ) ) {
+		$post_types = $options;
+	} elseif ( ! is_array( $options ) && false === strpos( $options, '=' ) ) {
 		$post_types = explode( ',', $options );
 	} else {
 		parse_str( $options, $post_types );
@@ -489,6 +530,8 @@ function wherego_posttypes_callback( $args ) {
 	);
 	$posts_types_inc = array_intersect( $wp_post_types, $post_types );
 
+	$html .= sprintf( '<input type="hidden" name="wherego_settings[%1$s]" value="-1" />', sanitize_key( $args['id'] ) );
+
 	foreach ( $wp_post_types as $wp_post_type ) {
 
 		$html .= sprintf( '<input name="wherego_settings[%1$s][%2$s]" id="wherego_settings[%1$s][%2$s]" type="checkbox" value="%2$s" %3$s /> ', sanitize_key( $args['id'] ), esc_attr( $wp_post_type ), checked( true, in_array( $wp_post_type, $posts_types_inc, true ), false ) );
@@ -499,19 +542,75 @@ function wherego_posttypes_callback( $args ) {
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
-	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // WPCS: XSS OK.
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}
+
+
+/**
+ * Display taxonomies fields.
+ *
+ * @since 2.6.0
+ *
+ * @param array $args Array of arguments.
+ * @return void
+ */
+function wherego_taxonomies_callback( $args ) {
+
+	global $wherego_settings;
+	$html = '';
+
+	if ( isset( $wherego_settings[ $args['id'] ] ) ) {
+		$options = $wherego_settings[ $args['id'] ];
+	} else {
+		$options = isset( $args['options'] ) ? $args['options'] : '';
+	}
+
+	// If taxonomies is empty or contains a query string then use parse_str else consider it comma-separated.
+	if ( is_array( $options ) ) {
+		$taxonomies = $options;
+	} elseif ( ! is_array( $options ) && false === strpos( $options, '=' ) ) {
+		$taxonomies = explode( ',', $options );
+	} else {
+		parse_str( $options, $taxonomies );
+	}
+
+	/* Fetch taxonomies */
+	$argsc         = array(
+		'public'   => true,
+		'_builtin' => true,
+	);
+	$output        = 'objects';
+	$operator      = 'and';
+	$wp_taxonomies = get_taxonomies( $argsc, $output, $operator );
+
+	$taxonomies_inc = array_intersect( wp_list_pluck( (array) $wp_taxonomies, 'name' ), $taxonomies );
+
+	$html .= sprintf( '<input type="hidden" name="wherego_settings[%1$s]" value="-1" />', sanitize_key( $args['id'] ) );
+
+	foreach ( $wp_taxonomies as $wp_taxonomy ) {
+
+		$html .= sprintf( '<input name="wherego_settings[%1$s][%2$s]" id="wherego_settings[%1$s][%2$s]" type="checkbox" value="%2$s" %3$s /> ', sanitize_key( $args['id'] ), esc_attr( $wp_taxonomy->name ), checked( true, in_array( $wp_taxonomy->name, $taxonomies_inc, true ), false ) );
+		$html .= sprintf( '<label for="wherego_settings[%1$s][%2$s]">%3$s</label> <br />', sanitize_key( $args['id'] ), esc_attr( $wp_taxonomy->name ), $wp_taxonomy->labels->name );
+
+	}
+
+	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
+
+	/** This filter has been defined in settings-page.php */
+	echo apply_filters( 'wherego_after_setting_output', $html, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
 
 /**
  * Function to add an action to search for tags using Ajax.
  *
- * @access public
+ * @since 2.1.0
+ *
  * @return void
  */
 function wherego_tags_search() {
 
-	if ( ! isset( $_REQUEST['tax'] ) ) { // WPCS: CSRF ok.
+	if ( ! isset( $_REQUEST['tax'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		wp_die( 0 );
 	}
 
@@ -525,7 +624,7 @@ function wherego_tags_search() {
 		wp_die( -1 );
 	}
 
-	$s = wp_unslash( $_REQUEST['q'] ); // WPCS: CSRF ok.
+	$s = isset( $_REQUEST['q'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 	$comma = _x( ',', 'tag delimiter' );
 	if ( ',' !== $comma ) {

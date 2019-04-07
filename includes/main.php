@@ -5,6 +5,11 @@
  * @package WHEREGO
  */
 
+// If this file is called directly, abort.
+if ( ! defined( 'WPINC' ) ) {
+	die;
+}
+
 /**
  * Main function to generate the list of followed posts
  *
@@ -96,11 +101,11 @@ function get_wherego( $args = array() ) {
 
 				$output .= wherego_list_link( $args, $result );
 
-				if ( $args['show_author'] ) {
+				if ( isset( $args['show_author'] ) && $args['show_author'] ) {
 					$output .= wherego_author( $args, $result );
 				}
 
-				if ( $args['show_date'] ) {
+				if ( isset( $args['show_date'] ) && $args['show_date'] ) {
 					$output .= '<span class="wherego_date"> ' . wherego_date( $args, $result ) . '</span> ';
 				}
 
@@ -117,12 +122,17 @@ function get_wherego( $args = array() ) {
 			}
 		} // End foreach.
 		if ( isset( $args['show_credit'] ) && $args['show_credit'] ) {
-			$output .= wherego_before_list_item( $args, $result );
+			$output .= '<p style="clear:both"><small>';
 
 			/* translators: %s: Plugin URL. */
-			$output .= sprintf( __( 'Powered by <a href="%s" rel="nofollow">WebberZone Followed Posts</a>', 'where-did-they-go-from-here' ), esc_url( 'https://webberzone.com/plugins/webberzone-followed-posts/' ) );
+			$output .= sprintf(
+				/* translators: %1$s: Opening a tag, %2$s: Closing a tag */
+				esc_html__( 'Powered by %1$sWebberZone Followed Posts%2$s', 'where-did-they-go-from-here' ),
+				'<a href="https://webberzone.com/plugins/webberzone-followed-posts/" rel="nofollow" class="ignorestyle">',
+				'</a>'
+			);
 
-			$output .= wherego_after_list_item( $args, $result );
+			$output .= '</small></p>';
 
 		}
 		$output .= wherego_after_list( $args );
@@ -159,24 +169,33 @@ function get_wherego( $args = array() ) {
 function wherego_header() {
 	global $wherego_settings;
 
-	$wherego_custom_css = '<style type="text/css">' . stripslashes( $wherego_settings['custom_CSS'] ) . '</style>';
+	if ( isset( $wherego_settings['custom_CSS'] ) ) {
+		if ( empty( $wherego_settings['custom_css'] ) ) {
+			$wherego_settings['custom_css'] = $wherego_settings['custom_CSS'];
+		}
+
+		wherego_delete_option( 'custom_CSS' );
+	}
+
+	$add_to     = wherego_get_option( 'add_to', false );
+	$custom_css = '<style type="text/css">' . stripslashes( wherego_get_option( 'custom_css' ) ) . '</style>';
 
 	// Add CSS to header.
-	if ( '' !== $wherego_custom_css ) {
-		if ( ( is_single() ) ) {
-			echo $wherego_custom_css; // WPCS: XSS OK.
-		} elseif ( ( is_page() ) ) {
-			echo $wherego_custom_css; // WPCS: XSS OK.
-		} elseif ( ( is_home() ) && ! empty( $wherego_settings['add_to']['home'] ) ) {
-			echo $wherego_custom_css; // WPCS: XSS OK.
-		} elseif ( ( is_category() ) && ! empty( $wherego_settings['add_to']['category_archives'] ) ) {
-			echo $wherego_custom_css; // WPCS: XSS OK.
-		} elseif ( ( is_tag() ) && ! empty( $wherego_settings['add_to']['tag_archives'] ) ) {
-			echo $wherego_custom_css; // WPCS: XSS OK.
-		} elseif ( ( ( is_tax() ) || ( is_author() ) || ( is_date() ) ) && ! empty( $wherego_settings['add_to']['archives'] ) ) {
-			echo $wherego_custom_css; // WPCS: XSS OK.
+	if ( '' !== $custom_css ) {
+		if ( ( is_single() ) && ! empty( $add_to['single'] ) ) {
+			echo $custom_css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} elseif ( ( is_page() ) && ! empty( $add_to['page'] ) ) {
+			echo $custom_css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} elseif ( ( is_home() ) && ! empty( $add_to['home'] ) ) {
+			echo $custom_css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} elseif ( ( is_category() ) && ! empty( $add_to['category_archives'] ) ) {
+			echo $custom_css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} elseif ( ( is_tag() ) && ! empty( $add_to['tag_archives'] ) ) {
+			echo $custom_css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} elseif ( ( ( is_tax() ) || ( is_author() ) || ( is_date() ) ) && ! empty( $add_to['archives'] ) ) {
+			echo $custom_css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		} elseif ( is_active_widget( false, false, 'Widgetwherego', true ) ) {
-			echo $wherego_custom_css; // WPCS: XSS OK.
+			echo $custom_css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 	}
 }
@@ -192,27 +211,28 @@ add_action( 'wp_head', 'wherego_header' );
  */
 function wherego_content( $content ) {
 
-	global $post, $wherego_id, $wherego_settings;
+	global $post, $wherego_id;
 	$wherego_id = intval( $post->ID );
 
-	$exclude_on_post_ids = explode( ',', $wherego_settings['exclude_on_post_ids'] );
+	$add_to              = wherego_get_option( 'add_to', false );
+	$exclude_on_post_ids = explode( ',', wherego_get_option( 'exclude_on_post_ids' ) );
 
 	// Exit if the post is in the exclusion list.
 	if ( in_array( $post->ID, $exclude_on_post_ids, true ) ) {
 		return $content;
 	}
 
-	if ( ( is_single() ) && ! empty( $wherego_settings['add_to']['content'] ) ) {
+	if ( ( is_single() ) && ! empty( $add_to['content'] ) ) {
 		return $content . get_wherego( 'is_widget=0' );
-	} elseif ( ( is_page() ) && ! empty( $wherego_settings['add_to']['page'] ) ) {
+	} elseif ( ( is_page() ) && ! empty( $add_to['page'] ) ) {
 		return $content . get_wherego( 'is_widget=0' );
-	} elseif ( ( is_home() ) && ! empty( $wherego_settings['add_to']['home'] ) ) {
+	} elseif ( ( is_home() ) && ! empty( $add_to['home'] ) ) {
 		return $content . get_wherego( 'is_widget=0' );
-	} elseif ( ( is_category() ) && ! empty( $wherego_settings['add_to']['category_archives'] ) ) {
+	} elseif ( ( is_category() ) && ! empty( $add_to['category_archives'] ) ) {
 		return $content . get_wherego( 'is_widget=0' );
-	} elseif ( ( is_tag() ) && ! empty( $wherego_settings['add_to']['tag_archives'] ) ) {
+	} elseif ( ( is_tag() ) && ! empty( $add_to['tag_archives'] ) ) {
 		return $content . get_wherego( 'is_widget=0' );
-	} elseif ( ( ( is_tax() ) || ( is_author() ) || ( is_date() ) ) && ! empty( $wherego_settings['add_to']['archives'] ) ) {
+	} elseif ( ( ( is_tax() ) || ( is_author() ) || ( is_date() ) ) && ! empty( $add_to['archives'] ) ) {
 		return $content . get_wherego( 'is_widget=0' );
 	} else {
 		return $content;
@@ -262,7 +282,42 @@ function echo_wherego( $args = array() ) {
 	// Parse incomming $args into an array and merge it with $defaults.
 	$args = wp_parse_args( $args, $defaults );
 
-	echo get_wherego( $args ); // WPCS: XSS OK.
+	echo get_wherego( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 
+
+/**
+ * Enqueue styles.
+ *
+ * @since 2.3.0
+ */
+function wherego_heading_styles() {
+
+	$thumb_width  = wherego_get_option( 'thumb_width' );
+	$thumb_height = wherego_get_option( 'thumb_height' );
+
+	if ( 'grid' === wherego_get_option( 'wherego_styles' ) ) {
+		wp_register_style( 'wherego-style-grid-thumbs', plugins_url( 'includes/css/default-style.css', WHEREGO_PLUGIN_FILE ), array(), '1.0' );
+		wp_enqueue_style( 'wherego-style-grid-thumbs' );
+
+		$custom_css = "
+.wherego_related a:not(.ignorestyle) {
+  width: {$thumb_width}px;
+  height: {$thumb_height}px;
+  text-decoration: none;
+}
+.wherego_related img {
+  max-width: {$thumb_width}px;
+  margin: auto;
+}
+.wherego_related .wherego_title {
+  width: 100%;
+}
+                ";
+
+		wp_add_inline_style( 'wherego-style-grid-thumbs', $custom_css );
+
+	}
+}
+add_action( 'wp_enqueue_scripts', 'wherego_heading_styles' );
 
