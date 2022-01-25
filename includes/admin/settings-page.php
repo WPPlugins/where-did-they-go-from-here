@@ -70,7 +70,6 @@ function wherego_options_page() {
 							'submit',
 							false
 						);
-
 						echo '&nbsp;&nbsp;';
 
 						// Reset button.
@@ -84,7 +83,10 @@ function wherego_options_page() {
 								'onclick' => "return confirm('{$confirm}');",
 							)
 						);
+						echo '&nbsp;&nbsp;';
+
 					?>
+						<input type="button" name="cache_clear" id="cache_clear"  value="<?php esc_attr_e( 'Clear cache', 'where-did-they-go-from-here' ); ?>" class="button button-secondary" onclick="return wheregoClearCache();" />
 					</p>
 				</div><!-- /#tab_id-->
 
@@ -265,7 +267,9 @@ function wherego_textarea_callback( $args ) {
 		$value = isset( $args['options'] ) ? $args['options'] : '';
 	}
 
-	$html  = sprintf( '<textarea class="large-text" cols="50" rows="5" id="wherego_settings[%1$s]" name="wherego_settings[%1$s]">%2$s</textarea>', sanitize_key( $args['id'] ), esc_textarea( stripslashes( $value ) ) );
+	$class = sanitize_html_class( $args['field_class'] );
+
+	$html  = sprintf( '<textarea class="%3$s" cols="50" rows="20" id="wherego_settings[%1$s]" name="wherego_settings[%1$s]">%2$s</textarea>', sanitize_key( $args['id'] ), esc_textarea( stripslashes( $value ) ), 'large-text ' . $class );
 	$html .= '<p class="description">' . wp_kses_post( $args['desc'] ) . '</p>';
 
 	/** This filter has been defined in settings-page.php */
@@ -614,7 +618,7 @@ function wherego_tags_search() {
 		wp_die( 0 );
 	}
 
-	$taxonomy = sanitize_key( $_REQUEST['tax'] );
+	$taxonomy = sanitize_key( $_REQUEST['tax'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	$tax      = get_taxonomy( $taxonomy );
 	if ( ! $tax ) {
 		wp_die( 0 );

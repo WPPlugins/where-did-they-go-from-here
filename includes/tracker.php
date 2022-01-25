@@ -22,6 +22,8 @@ function wherego_tracker_parser() {
 		wp_die( esc_html__( 'WHEREGO: Security check failed', 'where-did-they-go-from-here' ) );
 	}
 
+	$post_id_came_from = 0;
+
 	$max_links = wherego_get_option( 'limit' ) * 5;
 
 	$siteurl = get_option( 'siteurl' );
@@ -67,6 +69,7 @@ function wherego_tracker_parser() {
 	if ( isset( $metastatus ) ) {
 		if ( true === $metastatus ) {
 			$str = __( 'Updated - ', 'where-did-they-go-from-here' ) . $post_id_came_from;
+			wherego_cache_delete_by_post( $post_id_came_from );
 		} elseif ( false === $metastatus ) {
 			$str = __( 'No change - ', 'where-did-they-go-from-here' ) . $post_id_came_from;
 		} else {
@@ -95,7 +98,7 @@ function wherego_enqueue_scripts() {
 
 	if ( is_singular() ) {
 
-		wp_enqueue_script( 'wherego_tracker', plugins_url( 'includes/js/wherego_tracker.js', WHEREGO_PLUGIN_FILE ), array( 'jquery' ), '1.0', true );
+		wp_enqueue_script( 'wherego_tracker', plugins_url( 'includes/js/wherego_tracker.min.js', WHEREGO_PLUGIN_FILE ), array( 'jquery' ), '1.0', true );
 
 		wp_localize_script(
 			'wherego_tracker',
