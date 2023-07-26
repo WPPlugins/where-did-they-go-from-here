@@ -8,13 +8,13 @@
  * @author    Ajay D'Souza
  * @license   GPL-2.0+
  * @link      https://webberzone.com
- * @copyright 2008-2020 Ajay D'Souza
+ * @copyright 2008-2022 Ajay D'Souza
  *
  * @wordpress-plugin
  * Plugin Name: WebberZone Followed Posts
  * Plugin URI:  https://webberzone.com/plugins/webberzone-followed-posts/
  * Description: The best way to display posts followed by users a.k.a. "Readers who viewed this page, also viewed" links
- * Version:     2.4.0
+ * Version:     3.0.0
  * Author:      Ajay D'Souza
  * Author URI:  https://webberzone.com
  * License:     GPL-2.0+
@@ -30,7 +30,7 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 /**
- * Holds the filesystem directory path (with trailing slash) for Top 10
+ * Holds the filesystem directory path (with trailing slash) for WebberZone Followed Posts.
  *
  * @since 2.0.0
  *
@@ -41,7 +41,7 @@ if ( ! defined( 'WHEREGO_PLUGIN_FILE' ) ) {
 }
 
 /**
- * Holds the filesystem directory path (with trailing slash) for Top 10
+ * Holds the filesystem directory path (with trailing slash) for WebberZone Followed Posts.
  *
  * @since 2.0.0
  *
@@ -52,7 +52,7 @@ if ( ! defined( 'WHEREGO_PLUGIN_DIR' ) ) {
 }
 
 /**
- * Holds the filesystem directory path (with trailing slash) for Top 10
+ * Holds the filesystem directory path (with trailing slash) for WebberZone Followed Posts.
  *
  * @since 2.0.0
  *
@@ -62,6 +62,58 @@ if ( ! defined( 'WHEREGO_PLUGIN_URL' ) ) {
 	define( 'WHEREGO_PLUGIN_URL', plugin_dir_url( WHEREGO_PLUGIN_FILE ) );
 }
 
+/**
+ * Cache expiration time.
+ *
+ * @since 3.0.0
+ *
+ * @var int Cache time. Default is one week.
+ */
+if ( ! defined( 'WZP_CACHE_TIME' ) ) {
+	define( 'WZP_CACHE_TIME', WEEK_IN_SECONDS );
+}
+
+/*
+ *----------------------------------------------------------------------------
+ * Includes
+ *----------------------------------------------------------------------------
+ */
+
+require_once WHEREGO_PLUGIN_DIR . 'includes/admin/class-settings-api.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/admin/class-wzfp-settings.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/admin/options-api.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/i18n.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/activate-deactivate.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/main.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/public/media.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/public/output-generator.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/cache.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/formatting.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/tracker.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/deprecated.php';
+
+/*
+ *----------------------------------------------------------------------------
+ * Modules
+ *----------------------------------------------------------------------------
+ */
+
+require_once WHEREGO_PLUGIN_DIR . 'includes/modules/shortcode.php';
+require_once WHEREGO_PLUGIN_DIR . 'includes/modules/class-wherego-widget.php';
+
+
+/*
+ *----------------------------------------------------------------------------
+ * Dashboard and Administrative Functionality
+ *----------------------------------------------------------------------------
+ */
+
+if ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+
+	require_once WHEREGO_PLUGIN_DIR . 'includes/admin/admin-metabox.php';
+	require_once WHEREGO_PLUGIN_DIR . 'includes/admin/admin-columns.php';
+
+}
 
 /**
  * Plugin settings.
@@ -96,51 +148,3 @@ function wherego_get_settings() {
 	 */
 	return apply_filters( 'wherego_get_settings', $settings );
 }
-
-
-/*
- *----------------------------------------------------------------------------
- * Includes
- *----------------------------------------------------------------------------
- */
-
-require_once WHEREGO_PLUGIN_DIR . 'includes/admin/default-settings.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/admin/register-settings.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/i18n.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/activate-deactivate.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/main.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/public/media.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/public/output-generator.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/cache.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/formatting.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/tracker.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/deprecated.php';
-
-/*
- *----------------------------------------------------------------------------
- * Modules
- *----------------------------------------------------------------------------
- */
-
-require_once WHEREGO_PLUGIN_DIR . 'includes/modules/shortcode.php';
-require_once WHEREGO_PLUGIN_DIR . 'includes/modules/class-wherego-widget.php';
-
-
-/*
- *----------------------------------------------------------------------------
- * Dashboard and Administrative Functionality
- *----------------------------------------------------------------------------
- */
-
-if ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
-
-	require_once WHEREGO_PLUGIN_DIR . 'includes/admin/admin.php';
-	require_once WHEREGO_PLUGIN_DIR . 'includes/admin/settings-page.php';
-	require_once WHEREGO_PLUGIN_DIR . 'includes/admin/save-settings.php';
-	require_once WHEREGO_PLUGIN_DIR . 'includes/admin/help-tab.php';
-	require_once WHEREGO_PLUGIN_DIR . 'includes/admin/admin-metabox.php';
-	require_once WHEREGO_PLUGIN_DIR . 'includes/admin/admin-columns.php';
-
-}
-
-

@@ -21,6 +21,8 @@ if ( ! defined( 'WPINC' ) ) {
 function get_wherego( $args = array() ) {
 	global $post, $wherego_settings;
 
+	$wherego_settings = wherego_get_settings();
+
 	$defaults = array(
 		'is_widget'    => false,
 		'is_shortcode' => false,
@@ -37,14 +39,17 @@ function get_wherego( $args = array() ) {
 	if ( ! empty( $args['cache'] ) && ! ( is_preview() || is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) ) {
 		$meta_key = wherego_cache_get_key( $args );
 
-		$output = get_post_meta( $post->ID, $meta_key, true );
+		$output = get_wherego_cache( $post->ID, $meta_key );
 		if ( $output ) {
 			/** This filter has been defined in main.php */
 			return apply_filters( 'get_wherego', $output, $args );
 		}
 	}
 
-	$exclude_categories = array_map( 'intval', explode( ',', $args['exclude_categories'] ) );       // Extract categories to exclude.
+	// Get thumbnail size.
+	list( $args['thumb_width'], $args['thumb_height'] ) = wherego_get_thumb_size( $args['thumb_size'] );
+
+	$exclude_categories = wp_parse_id_list( $args['exclude_categories'] );
 
 	// If post_types is empty or contains a query string then use parse_str else consider it comma-separated.
 	if ( ! empty( $args['post_types'] ) && is_array( $args['post_types'] ) ) {
@@ -55,11 +60,23 @@ function get_wherego( $args = array() ) {
 		parse_str( $args['post_types'], $post_types );  // Save post types in $post_types variable.
 	}
 
-	$results = get_post_meta( $post->ID, 'wheredidtheycomefrom', true );    // Extract posts list from the meta field.
+	// Extract posts list from the meta field.
+	$results = get_post_meta( $post->ID, 'wheredidtheycomefrom', true );
 
+	// Delete excluded post IDs.
 	if ( $results ) {
-		$results = array_diff( $results, array_map( 'intval', explode( ',', $args['exclude_post_ids'] ) ) );
+		$results = array_diff( $results, wp_parse_id_list( $args['exclude_post_ids'] ) );
 	}
+
+	/**
+	 * Filter object containing the post IDs.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param array $results Array containing the related post IDs
+	 * @param array $args    Arguments array.
+	 */
+	$results = apply_filters( 'get_wherego_posts_id', (array) $results, $args );
 
 	$widget_class    = $args['is_widget'] ? 'wherego_related_widget' : 'wherego_related ';
 	$shortcode_class = $args['is_shortcode'] ? 'wherego_related_shortcode ' : '';
@@ -67,7 +84,7 @@ function get_wherego( $args = array() ) {
 	$post_classes = $widget_class . $shortcode_class;
 
 	/**
-	 * Filter the classes added to the div wrapper of the Contextual Related Posts.
+	 * Filter the classes added to the div wrapper of the WebberZone Followed Posts.
 	 *
 	 * @since   2.0.0
 	 *
@@ -86,14 +103,10 @@ function get_wherego( $args = array() ) {
 
 		foreach ( $results as $result ) {
 
-			if ( 0 === (int) $result ) {
-				break;
-			}
-
 			$result = get_post( $result );
 
 			if ( ! $result || ! in_array( $result->post_type, $post_types, true ) ) {
-				break; // If this is not from our select post types, end loop.
+				continue;
 			}
 
 			$p_in_c = false;    // Variable to check if post exists in a particular category.
@@ -103,7 +116,7 @@ function get_wherego( $args = array() ) {
 			foreach ( $cats as $cat ) { // Loop to check if post exists in excluded category.
 				$p_in_c = ( in_array( $cat->cat_ID, $exclude_categories, true ) ) ? true : false;
 				if ( $p_in_c ) {
-					break;  // End loop if post found in category.
+					continue;
 				}
 			}
 
@@ -162,7 +175,7 @@ function get_wherego( $args = array() ) {
 
 	// Support caching to speed up retrieval.
 	if ( ! empty( $args['cache'] ) && ! ( is_preview() || is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) ) {
-		update_post_meta( $post->ID, $meta_key, $output, '' );
+		set_wherego_cache( $post->ID, $meta_key, $output );
 	}
 
 	/**
@@ -228,7 +241,7 @@ add_action( 'wp_head', 'wherego_header' );
 function wherego_content( $content ) {
 
 	global $post, $wherego_id;
-	$wherego_id = intval( $post->ID );
+	$wherego_id = absint( $post->ID );
 
 	$add_to              = wherego_get_option( 'add_to', false );
 	$exclude_on_post_ids = explode( ',', wherego_get_option( 'exclude_on_post_ids' ) );
@@ -309,46 +322,65 @@ function echo_wherego( $args = array() ) {
  */
 function wherego_heading_styles() {
 
-	$thumb_width  = wherego_get_option( 'thumb_width' );
-	$thumb_height = wherego_get_option( 'thumb_height' );
+	$minimize    = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
+	$style_array = wherego_get_style();
 
-	if ( 'grid' === wherego_get_option( 'wherego_styles' ) ) {
-		wp_register_style( 'wherego-style-grid-thumbs', plugins_url( 'includes/css/default-style.css', WHEREGO_PLUGIN_FILE ), array(), '1.0' );
-		wp_enqueue_style( 'wherego-style-grid-thumbs' );
+	if ( ! empty( $style_array['name'] ) ) {
+		$style     = $style_array['name'];
+		$extra_css = $style_array['extra_css'];
 
-		$custom_css = "
-.wherego_related a:not(.ignorestyle) {
-  width: {$thumb_width}px;
-  height: {$thumb_height}px;
-  text-decoration: none;
-}
-.wherego_related img {
-  max-width: {$thumb_width}px;
-  margin: auto;
-}
-.wherego_related .wherego_title {
-  width: 100%;
-}
-                ";
-
-		wp_add_inline_style( 'wherego-style-grid-thumbs', $custom_css );
-
+		wp_register_style( "wherego-style-{$style}", plugins_url( "includes/css/{$style}{$minimize}.css", WHEREGO_PLUGIN_FILE ), array(), '1.0.0' );
+		wp_enqueue_style( "wherego-style-{$style}" );
+		wp_add_inline_style( "wherego-style-{$style}", $extra_css );
 	}
 }
 add_action( 'wp_enqueue_scripts', 'wherego_heading_styles' );
 
 
 /**
- * Get the meta key based on a list of parameters.
+ * Get the current style for the followed posts.
  *
- * @since 2.4.0
+ * @since 3.0.0
  *
- * @param array $attr   Array of attributes.
- * @return string Cache meta key
+ * @return array Contains two elements:
+ *               'name' holding style name and 'extra_css' to be added inline.
  */
-function wherego_cache_get_key( $attr ) {
+function wherego_get_style() {
 
-	$meta_key = '_wherego_cache_' . md5( wp_json_encode( $attr ) );
+	$style         = array();
+	$thumb_width   = wherego_get_option( 'thumb_width' );
+	$thumb_height  = wherego_get_option( 'thumb_height' );
+	$wherego_style = wherego_get_option( 'wherego_styles' );
 
-	return $meta_key;
+	switch ( $wherego_style ) {
+		case 'grid':
+			$style['name']      = 'grid';
+			$style['extra_css'] = "
+			.wherego_related ul {
+				grid-template-columns: repeat(auto-fill, minmax({$thumb_width}px, 1fr));
+			}
+			.wherego_related ul li a img {
+				max-width:{$thumb_width}px;
+				max-height:{$thumb_height}px;
+			}
+			";
+			break;
+
+		default:
+			$style['name']      = '';
+			$style['extra_css'] = '';
+			break;
+	}
+
+	/**
+	 * Filter the style array which contains the name and extra_css.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param array  $style        Style array containing name and extra_css.
+	 * @param string $wherego_style    Style name.
+	 * @param int    $thumb_width  Thumbnail width.
+	 * @param int    $thumb_height Thumbnail height.
+	 */
+	return apply_filters( 'wherego_get_style', $style, $wherego_style, $thumb_width, $thumb_height );
 }
